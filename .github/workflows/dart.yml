@@ -532,7 +532,7 @@ jobs:
           startup_notify: true
           EOF
 
-      - name: Patch RPM spec source path
+      - name: Patch RPM spec source paths
         run: |
           set -euo pipefail
 
@@ -547,7 +547,10 @@ jobs:
 
           for arg in "${args[@]}"; do
             if [[ "$arg" == *.spec ]]; then
-              sed -i 's#cp -r baka/\*#cp -r ../baka/*#g' "$arg"
+              sed -i \
+                -e 's#cp -r baka/\*#cp -r ../baka/*#g' \
+                -e "s#cp -r baka\.desktop#cp -r ${GITHUB_WORKSPACE}/linux/ani.baka.desktop#g" \
+                "$arg"
             fi
           done
 
@@ -555,6 +558,7 @@ jobs:
           EOF
 
           sudo chmod +x /usr/local/bin/rpmbuild
+          test -f "$GITHUB_WORKSPACE/linux/ani.baka.desktop"
       
       - name: Build Linux packages
         env:
