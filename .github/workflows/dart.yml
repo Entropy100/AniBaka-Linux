@@ -532,6 +532,30 @@ jobs:
           startup_notify: true
           EOF
 
+      - name: Patch RPM spec source path
+        run: |
+          set -euo pipefail
+
+          real_rpmbuild="$(command -v rpmbuild)"
+          sudo install -m 0755 "$real_rpmbuild" /usr/local/bin/rpmbuild.real
+
+          sudo tee /usr/local/bin/rpmbuild >/dev/null <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          args=("$@")
+
+          for arg in "${args[@]}"; do
+            if [[ "$arg" == *.spec ]]; then
+              sed -i 's#cp -r baka/\*#cp -r ../baka/*#g' "$arg"
+            fi
+          done
+
+          exec /usr/local/bin/rpmbuild.real "${args[@]}"
+          EOF
+
+          sudo chmod +x /usr/local/bin/rpmbuild
+      
       - name: Build Linux packages
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
